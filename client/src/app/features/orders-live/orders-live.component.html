@@ -1,0 +1,113 @@
+<section class="orders-live" aria-labelledby="orders-live-title">
+  <header class="orders-live__header">
+    <div>
+      <h1 id="orders-live-title">Estado de las órdenes</h1>
+      <p>
+        Consulta el último estado conocido y recibe las actualizaciones en tiempo
+        real, sin recargar la página.
+      </p>
+    </div>
+
+    <p
+      class="orders-live__connection"
+      [attr.data-state]="connectionState()"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="orders-live__connection-indicator" aria-hidden="true"></span>
+      @if (connectionState() === 'connecting') {
+        <span>Conectando con el servicio de órdenes…</span>
+      } @else if (connectionState() === 'live') {
+        <span>Conexión en vivo</span>
+      } @else {
+        <span>Conexión interrumpida</span>
+      }
+    </p>
+  </header>
+
+  @if (connectionState() === 'error') {
+    <section class="orders-live__error" aria-labelledby="connection-error-title">
+      <div role="alert">
+        <h2 id="connection-error-title">No pudimos actualizar las órdenes</h2>
+        <p>
+          {{ errorMessage() || 'Ocurrió un error de comunicación. Puedes volver a intentarlo.' }}
+        </p>
+      </div>
+      <button type="button" (click)="retry()">
+        Reintentar conexión
+      </button>
+      @if (visibleOrders().length > 0) {
+        <p>Mientras tanto, se conserva el último estado válido recibido.</p>
+      }
+    </section>
+  }
+
+  @if (invalidEventNotice()) {
+    <aside class="orders-live__notice" role="status" aria-live="polite">
+      <strong>Se ignoró una actualización inválida.</strong>
+      <span>
+        {{ invalidEventMessage() || 'El último estado válido de las órdenes se mantiene visible.' }}
+      </span>
+    </aside>
+  }
+
+  <section
+    class="orders-live__content"
+    aria-labelledby="orders-list-title"
+    [attr.aria-busy]="connectionState() === 'connecting'"
+  >
+    <div class="orders-live__list-header">
+      <h2 id="orders-list-title">Órdenes</h2>
+      <p>
+        {{ visibleOrders().length }}
+        {{ visibleOrders().length === 1 ? 'orden visible' : 'órdenes visibles' }}
+      </p>
+    </div>
+
+    <div class="orders-live__announcer" aria-live="polite" aria-atomic="true">
+      @if (connectionState() === 'live') {
+        <p>
+          Listado sincronizado. Las nuevas versiones de las órdenes aparecerán
+          automáticamente.
+        </p>
+      } @else if (connectionState() === 'connecting') {
+        <p>Recuperando el estado más reciente de las órdenes.</p>
+      }
+    </div>
+
+    @if (visibleOrders().length > 0) {
+      <ul
+        class="orders-live__list"
+        aria-label="Órdenes ordenadas por su actualización más reciente"
+        aria-live="polite"
+        aria-relevant="additions text"
+        aria-atomic="false"
+      >
+        @for (order of visibleOrders(); track order.orderId) {
+          <li class="orders-live__item">
+            <app-order-card [order]="order"></app-order-card>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="orders-live__empty">
+        @if (connectionState() === 'connecting') {
+          <h3>Cargando órdenes…</h3>
+          <p>Estamos recuperando el snapshot inicial del servicio.</p>
+        } @else if (connectionState() === 'error') {
+          <h3>No hay un estado previo disponible</h3>
+          <p>
+            Todavía no se recibió un snapshot válido. Reintenta la conexión para
+            consultar las órdenes.
+          </p>
+        } @else {
+          <h3>No hay órdenes para mostrar</h3>
+          <p>
+            La colección está vacía. Cuando se publique un evento, la orden
+            aparecerá aquí automáticamente.
+          </p>
+        }
+      </div>
+    }
+  </section>
+</section>
